@@ -22,7 +22,7 @@ import socket
 import sys
 import time
 
-__version__ = "0.2.0"
+__version__ = "0.3.0"
 __all__ = ["connect", "Client", "XcpRayError", "default_token_file", "DEFAULT_PORT"]
 
 DEFAULT_PORT = 5591
@@ -121,13 +121,95 @@ class Client:
         """Stops the restbus simulation of a bus; False once it has stopped."""
         return self.call("restbus_stop", bus=bus)["running"]
 
+    def restbus_frames(self, bus):
+        """The frames of the restbus simulation of a bus: dicts with frame, id, active, cycleMs,
+        sent, values, function and error of the Lua script (XCP-Ray 0.48+)."""
+        return self.call("restbus_frames", bus=bus)["frames"]
+
+    def restbus_frame(self, bus, frame, active=None, cycle_ms=..., function=None, send=False):
+        """Changes a frame of the restbus simulation: on/off, cycle in ms (0 = only on change,
+        None = of the DBC), function of the Lua script ("" = none), send=True sends it once now
+        (XCP-Ray 0.48+)."""
+        params = {"bus": bus, "frame": frame}
+        if active is not None:
+            params["active"] = active
+        if cycle_ms is not ...:
+            params["cycleMs"] = cycle_ms
+        if function is not None:
+            params["function"] = function
+        if send:
+            params["send"] = True
+        return self.call("restbus_frame", **params)
+
+    def buslog(self, bus, count=50, id=None, changed=False, decode=False):
+        """The last frames of a bus, newest last: dicts with ago (s), id, data (hex), message,
+        tx, with decode=True its signals (XCP-Ray 0.48+)."""
+        params = {"bus": bus, "count": count, "changed": changed, "decode": decode}
+        if id is not None:
+            params["id"] = id
+        return self.call("buslog", **params)["frames"]
+
+    def read_table(self, signal):
+        """A curve (dict with axis, values) or a map (x, y, values as rows) read from the ECU
+        (XCP-Ray 0.48+)."""
+        return self.call("read_table", signal=signal)
+
+    def write_table(self, signal, values):
+        """Writes all values of a curve (a list) or a map (a list of rows); the axes stay, the
+        limits of the A2L apply (XCP-Ray 0.48+)."""
+        return self.call("write_table", signal=signal, values=values)
+
+    def dataset_save(self, ecu, file):
+        """Saves all parameters of an ECU as DCM file (absolute path) (XCP-Ray 0.48+)."""
+        return self.call("dataset_save", ecu=ecu, file=os.path.abspath(file))
+
+    def dataset_load(self, ecu, file):
+        """Writes the parameters of a DCM file that differ into the ECU; the values before are
+        saved as <file>.before-<time>.dcm (XCP-Ray 0.48+)."""
+        return self.call("dataset_load", ecu=ecu, file=os.path.abspath(file))
+
+    def connect_ecus(self):
+        """Connects the ECUs (as the button Connect): {ECU: state} (XCP-Ray 0.48+)."""
+        return self.call("connect")["ecus"]
+
+    def disconnect_ecus(self):
+        """Disconnects the ECUs (XCP-Ray 0.48+)."""
+        return self.call("disconnect")["ecus"]
+
     def start_measurement(self):
         """Starts the measurement and the recording; True if it measures."""
         return self.call("start_measurement")["measuring"]
 
-    def stop_measurement(self):
-        """Stops the measurement; False once it has stopped."""
-        return self.call("stop_measurement")["measuring"]
+    def stop_measurement(self, title=None, notes=None):
+        """Stops the measurement; False once it has stopped. With title and/or notes they are
+        written into the recording instead of asking (XCP-Ray 0.48+); stop_measurement_full()
+        gives the answer with the path of the recording."""
+        return self.stop_measurement_full(title, notes)["measuring"]
+
+    def stop_measurement_full(self, title=None, notes=None):
+        """Like stop_measurement(), the complete answer: measuring, recording, packed."""
+        params = {}
+        if title is not None:
+            params["title"] = title
+        if notes is not None:
+            params["notes"] = notes
+        return self.call("stop_measurement", **params)
+
+    def recording_notes(self, title, notes="", recording=None):
+        """Sets title and notes of a finished recording (default the one shown in XCP-Ray, e.g.
+        of the last measurement) (XCP-Ray 0.48+)."""
+        params = {"title": title, "notes": notes}
+        if recording is not None:
+            params["recording"] = os.path.abspath(recording)
+        return self.call("recording_notes", **params)
+
+    def screenshot(self, folder, pages=None, prefix=""):
+        """Saves the window of XCP-Ray as PNG for pages (titles, ["*"] all, default the page
+        shown) into folder; the list of files (XCP-Ray 0.48+)."""
+        params = {"folder": os.path.abspath(folder), "prefix": prefix}
+        if pages is not None:
+            params["pages"] = list(pages)
+        return self.call("screenshot", **params)["files"]
 
     def marker(self, text):
         """An event with this text in the running recording (marked in the scopes)."""

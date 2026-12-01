@@ -83,12 +83,20 @@ with xcpray.connect() as ray:
 | `read_texts(*signals)` | the values as shown in XCP-Ray (texts of enumerations) |
 | `write(signal, value)` | writes a parameter, returns the value read back; a bus signal: the value of the restbus simulation |
 | `restbus_start(bus)`, `restbus_stop(bus)` | starts / stops the restbus simulation of a bus |
-| `start_measurement()`, `stop_measurement()` | as F5 / F6 in XCP-Ray |
+| `start_measurement()`, `stop_measurement(title=None, notes=None)` | as F5 / F6 in XCP-Ray; title and notes go into the recording instead of asking (0.3.0) |
 | `marker(text)` | an event in the running recording |
+| `connect_ecus()`, `disconnect_ecus()` | as Connect / Disconnect in XCP-Ray: the state of each ECU (0.3.0) |
+| `read_table(signal)`, `write_table(signal, values)` | a curve (axis, values) or a map (x, y, rows) (0.3.0) |
+| `dataset_save(ecu, file)`, `dataset_load(ecu, file)` | all parameters as DCM file; loading writes what differs, the values before go to `<file>.before-<time>.dcm` (0.3.0) |
+| `restbus_frames(bus)`, `restbus_frame(bus, frame, active=None, cycle_ms=..., function=None, send=False)` | the frames of a restbus simulation; on/off, cycle, Lua function, send once (0.3.0) |
+| `buslog(bus, count=50, id=None, changed=False, decode=False)` | the last frames of a bus, also decoded (0.3.0) |
+| `recording_notes(title, notes="", recording=None)` | title and notes of a finished recording (0.3.0) |
+| `screenshot(folder, pages=None, prefix="")` | the window as PNG per page; the files (0.3.0) |
 | `describe()` | the methods of the interface with their parameters (JSON schema) |
 | `call(method, **params)` | any method by name |
 
 Errors (a value outside the limits, an unknown signal, no connection) raise `xcpray.XcpRayError`.
+The calls marked 0.3.0 need XCP-Ray 0.48 or newer.
 
 ## Protocol
 
